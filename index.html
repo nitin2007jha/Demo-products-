@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+    <title>Musico - Social Music Universe</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <!-- AdSense Script -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1428541362477177" crossorigin="anonymous"></script>
+    <style>
+        /* --- 1. GLOBAL STYLES & THEMING --- */
+        :root {
+            --font-family: 'Inter', sans-serif;
+            --transition-smooth: all 0.3s ease-in-out;
+            --border-radius-sm: 8px; --border-radius-md: 12px; --border-radius-lg: 16px;
+        }
+        [data-theme="light"] {
+            --bg-primary: #F8F9FA; --bg-secondary: #FFFFFF; --text-primary: #212529;
+            --text-secondary: #6C757D; --accent-primary: #6A11CB; --accent-secondary: #2575FC;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.08); --border-color: #dee2e6;
+        }
+        [data-theme="dark"] {
+            --bg-primary: #121212; --bg-secondary: #1E1E1E; --text-primary: #EAEAEA;
+            --text-secondary: #B0B0B0; --accent-primary: #8A4FFF; --accent-secondary: #5899FF;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.25); --border-color: #343a40;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            font-family: var(--font-family); background-color: var(--bg-primary); color: var(--text-primary);
+            overscroll-behavior: none; overflow: hidden; height: 100%; width: 100%;
+        }
+
+        /* --- 2. SPLASH SCREEN --- */
+        #splash-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex;
+            justify-content: center; align-items: center;
+            background: linear-gradient(-45deg, var(--accent-primary), var(--accent-secondary), #23a6d5, #23d5ab);
+            background-size: 400% 400%; animation: gradientBG 15s ease infinite, fadeIn 1s ease; z-index: 10000;
+        }
+        .splash-logo { font-size: 48px; font-weight: 800; color: white; text-shadow: 0 2px 8px rgba(0,0,0,0.3); animation: logoPulse 2s infinite ease-in-out; }
+        @keyframes gradientBG { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+        @keyframes logoPulse { 0%{transform:scale(1)} 50%{transform:scale(1.1)} 100%{transform:scale(1)} }
+        @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+        /* --- 3. AUTHENTICATION SCREEN --- */
+        #auth-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: none;
+            justify-content: center; align-items: center; background-color: var(--bg-primary);
+            padding: 20px; z-index: 9000; opacity: 0; transition: opacity 0.5s ease; overflow-y: auto;
+        }
+        .auth-container { width: 100%; max-width: 400px; background-color: var(--bg-secondary); padding: 30px; border-radius: var(--border-radius-lg); box-shadow: var(--shadow); text-align: center; margin: auto 0; }
+        .auth-container h2 { margin-bottom: 24px; font-size: 28px; font-weight: 700; color: var(--text-primary); }
+        .auth-form input, .auth-form select { width: 100%; padding: 14px 18px; margin-bottom: 16px; border: 1px solid var(--border-color); border-radius: var(--border-radius-md); background-color: var(--bg-primary); color: var(--text-primary); font-size: 16px; }
+        .auth-form button { width: 100%; padding: 14px; border: none; border-radius: var(--border-radius-md); background: linear-gradient(45deg, var(--accent-primary), var(--accent-secondary)); color: white; font-size: 16px; font-weight: 600; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .divider { margin: 24px 0; color: var(--text-secondary); display: flex; align-items: center; }
+        .divider::before, .divider::after { content:''; flex-grow:1; background-color: var(--border-color); height: 1px; margin: 0 10px; }
+        .toggle-auth { margin-top: 20px; color: var(--text-secondary); }
+        .toggle-auth span { color: var(--accent-primary); font-weight: 600; cursor: pointer;}
+        #auth-error { color: #dc3545; margin-top: 15px; min-height: 20px; font-size: 14px; }
+        .file-upload-label { display: block; padding: 10px; border: 2px dashed var(--border-color); border-radius: var(--border-radius-md); margin-bottom: 15px; cursor: pointer; color: var(--text-secondary); }
+
+        /* --- 4. MAIN APP LAYOUT --- */
+        #main-app { display: none; flex-direction: column; height: 100vh; width: 100vw; overflow: hidden; opacity: 0; transition: opacity 0.5s ease; }
+        #app-header { display: flex; justify-content: space-between; align-items: center; padding: 20px 20px 10px 20px; background-color: var(--bg-primary); position: sticky; top: 0; z-index: 100; }
+        .app-logo-container { position: relative; }
+        .app-logo-container .logo-text { font-size: 24px; font-weight: 800; color: var(--accent-primary); }
+        .premium-crown { font-size: 22px; color: #FFD700; position: absolute; top: -10px; right: -15px; transform: rotate(15deg); display: none; }
+        .app-logo-container.premium .premium-crown { display: block; }
+        .coin-balance { display: flex; align-items: center; gap: 8px; background-color: var(--bg-secondary); padding: 8px 12px; border-radius: var(--border-radius-lg); font-weight: 600; cursor: pointer; }
+        .coin-balance .material-icons { color: #FFD700; font-size: 20px; }
+        #app-content { flex-grow: 1; overflow-y: auto; overflow-x: hidden; padding: 0 20px 160px 20px; }
+        .page { display: none; } .page.active { display: block; animation: pageFadeIn 0.5s ease; }
+        @keyframes pageFadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .section-title { font-size: 22px; font-weight: 700; margin-bottom: 15px; padding-top: 20px; }
+
+        /* --- 5. BOTTOM NAVIGATION --- */
+        #bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 70px; background-color: rgba(30, 30, 30, 0.9); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border-top: 1px solid rgba(255, 255, 255, 0.1); display: flex; justify-content: space-around; align-items: center; z-index: 1000; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-secondary); cursor: pointer; transition: color 0.2s ease; width: 25%; }
+        .nav-item.active { color: var(--accent-primary); }
+        .nav-item .material-icons { font-size: 26px; } .nav-item span { font-size: 11px; margin-top: 4px; }
+        
+        /* --- 6. COMPONENTS & CARDS --- */
+        .slider-container { width: 100%; border-radius: var(--border-radius-lg); overflow: hidden; position: relative; aspect-ratio: 16 / 8; margin-bottom: 30px; box-shadow: var(--shadow); }
+        .slider-track { display: flex; height: 100%; transition: transform 0.5s ease-in-out; }
+        .slide { flex-shrink: 0; width: 100%; height: 100%; position: relative; cursor: pointer; }
+        .slide img { width: 100%; height: 100%; object-fit: cover; }
+        .slide-caption { position: absolute; bottom: 0; left: 0; right: 0; padding: 20px; background: linear-gradient(to top, rgba(0,0,0,0.8), transparent); color: white; }
+        .carousel-container { overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+        .carousel-container::-webkit-scrollbar { display: none; }
+        .carousel { display: inline-flex; gap: 16px; padding-bottom: 20px; }
+        .album-card { width: 140px; cursor: pointer; position: relative; }
+        .album-card img { width: 100%; height: 140px; border-radius: var(--border-radius-md); object-fit: cover; box-shadow: var(--shadow); transition: transform 0.3s ease; }
+        .album-card-title { margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--text-primary); white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;}
+        .album-card-artist { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* --- 7. PROFILE PAGE STYLES --- */
+        .profile-header { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; position: relative; }
+        .profile-pic { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid var(--accent-primary); }
+        .profile-info h2 { font-size: 20px; font-weight: 700; margin: 0; }
+        .profile-info p { color: var(--text-secondary); font-size: 14px; }
+        .settings-icon { position: absolute; top: 0; right: 0; padding: 10px; cursor: pointer; color: var(--text-primary); }
+        
+        .profile-tabs { display: flex; gap: 15px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); }
+        .tab-btn { padding: 10px 5px; cursor: pointer; color: var(--text-secondary); font-weight: 600; border-bottom: 2px solid transparent; }
+        .tab-btn.active { color: var(--accent-primary); border-bottom-color: var(--accent-primary); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        .user-row { display: flex; align-items: center; gap: 15px; padding: 12px 0; border-bottom: 1px solid var(--border-color); }
+        .user-row img { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; }
+        .user-row button { margin-left: auto; padding: 6px 12px; font-size: 12px; border-radius: 20px; border: none; background: var(--accent-primary); color: white; cursor: pointer; }
+
+        /* --- 8. PLAYER & UTILS --- */
+        #mini-player { position: fixed; bottom: 70px; left: 10px; right: 10px; height: 65px; background-color: #282828; padding: 0 10px; display: flex; align-items: center; z-index: 999; transform: translateY(150%); transition: transform 0.4s ease-in-out; border-radius: var(--border-radius-md); box-shadow: 0 -4px 15px rgba(0,0,0,0.2); }
+        #mini-player.visible { transform: translateY(0); }
+        #mini-player img { width: 45px; height: 45px; border-radius: 6px; margin-right: 12px; object-fit: cover; }
+        #mini-player-text { flex: 1; overflow: hidden; white-space: nowrap; }
+        #mini-player-title { color: white; font-weight: 600; font-size: 14px; }
+        #mini-player-artist { color: #aaa; font-size: 12px; }
+        .mini-controls { display: flex; gap: 10px; color: white; }
+        
+        #full-player { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(rgba(0,0,0,0.6), #121212); z-index: 10001; display: flex; flex-direction: column; padding: 20px; transform: translateY(100%); transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        #full-player.visible { transform: translateY(0); }
+        #full-player-artwork { width: 80vw; max-width: 320px; height: 80vw; max-height: 320px; border-radius: 20px; margin: 20px auto; box-shadow: 0 10px 40px rgba(0,0,0,0.5); object-fit: cover; }
+        
+        /* --- 9. MODALS --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.8); backdrop-filter: blur(5px); z-index: 10002; display: none; justify-content: center; align-items: center; padding: 20px; }
+        .modal-content { background-color: var(--bg-secondary); width: 100%; max-width: 500px; max-height: 80vh; border-radius: var(--border-radius-lg); padding: 20px; overflow-y: auto; display: flex; flex-direction: column; animation: modalPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes modalPop { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        
+        /* Toast */
+        .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background-color: #333; color: white; padding: 12px 20px; border-radius: 30px; z-index: 10005; font-size: 13px; opacity: 0; pointer-events: none; transition: 0.3s; box-shadow: 0 5px 15px rgba(0,0,0,0.3); text-align: center; width: max-content; max-width: 90%; }
+        .toast.show { opacity: 1; bottom: 100px; }
+
+        /* Helpers */
+        .hidden { display: none !important; }
+        .btn-primary { width: 100%; padding: 12px; border: none; border-radius: var(--border-radius-md); background: linear-gradient(45deg, var(--accent-primary), var(--accent-secondary)); color: white; font-weight: 600; cursor: pointer; }
+        .list-item { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-color); cursor: pointer; }
+        .list-item:hover { background: rgba(255,255,255,0.05); }
+
+    </style>
+</head>
+<body data-theme="dark">
+
+    <audio id="audio-player" style="display:none;"></audio> 
+    
+    <div id="splash-screen"><div class="splash-logo">Musico</div></div>
+
+    <!-- AUTH SCREEN -->
+    <div id="auth-screen">
+        <div class="auth-container">
+            <div id="login-view">
+                <h2>Welcome Back</h2>
+                <form id="login-form" class="auth-form">
+                    <input type="email" name="email" placeholder="Email" required>
+                    <input type="password" name="password" placeholder="Password" required>
+                    <button type="submit">Log In</button>
+                </form>
+            </div>
+            
+            <div id="signup-view" class="hidden">
+                <h2>Join Universe</h2>
+                <form id="signup-form" class="auth-form">
+                    <label class="file-upload-label">
+                        <span class="material-icons">add_a_photo</span> Upload Profile Pic (Max 1MB)
+                        <input type="file" id="signup-pic" accept="image/*" style="display: none;">
+                    </label>
+                    <input type="text" id="signup-name" placeholder="Full Name" required>
+                    <input type="email" id="signup-email" placeholder="Email" required>
+                    <input type="password" id="signup-pass" placeholder="Password" required>
+                    <button type="submit">Create Account</button>
+                </form>
+            </div>
+            
+            <p id="auth-error"></p>
+            <p class="toggle-auth">
+                <span id="auth-toggle-text">Don't have an account? </span>
+                <span id="auth-toggle-btn">Sign Up</span>
+            </p>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="main-app">
+        <div id="app-header">
+           <div class="app-logo-container">
+               <span class="logo-text">Musico</span>
+               <span class="material-icons premium-crown">workspace_premium</span>
+           </div>
+           <div id="coin-balance-btn" class="coin-balance">
+               <span class="material-icons">monetization_on</span>
+               <span id="coin-balance-display">0</span>
+           </div>
+        </div>
+        
+        <div id="app-content">
+            
+            <!-- HOME PAGE -->
+            <div id="home-page" class="page active">
+                <div id="offline-mode-btn" style="display:none; background: #d32f2f; color: white; padding: 10px; border-radius: 8px; margin-bottom: 20px; text-align: center;">You are offline. Showing Downloads.</div>
+                
+                <div class="slider-container">
+                    <div class="slider-track" id="home-slider-track"></div>
+                </div>
+                
+                <h2 class="section-title">Trending Now</h2>
+                <div class="carousel-container"><div class="carousel" id="trending-carousel"></div></div>
+                <div id="trending-empty" class="hidden" style="text-align:center; color:#666; padding:20px;">No songs available.</div>
+
+                <div style="margin: 20px 0;">
+                    <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-1428541362477177" data-ad-slot="9481012300" data-ad-format="auto" data-full-width-responsive="true"></ins>
+                </div>
+
+                <h2 class="section-title">Recently Played</h2>
+                <div class="carousel-container"><div class="carousel" id="recent-carousel"></div></div>
+            </div>
+
+            <!-- SEARCH PAGE -->
+            <div id="search-page" class="page">
+                <h2 class="section-title">Explore</h2>
+                <input type="search" id="search-input" placeholder="Find songs or artists..." style="width:100%; padding:15px; border-radius:12px; border:none; background:var(--bg-secondary); color:white; margin-bottom:20px;">
+                <div id="search-results"></div>
+            </div>
+            
+            <!-- LIBRARY PAGE -->
+            <div id="library-page" class="page">
+                <h2 class="section-title">My Library</h2>
+                <button class="btn-primary" onclick="window.createPlaylistClick()">+ New Playlist</button>
+                <div id="library-content" style="margin-top: 20px;"></div>
+            </div>
+
+            <!-- PROFILE PAGE (NEW) -->
+            <div id="profile-page" class="page">
+                <div class="profile-header">
+                    <img id="profile-page-img" src="" class="profile-pic" onerror="this.src='https://placehold.co/100?text=U'">
+                    <div class="profile-info">
+                        <h2 id="profile-page-name">User</h2>
+                        <p id="profile-page-email">...</p>
+                    </div>
+                    <span class="material-icons settings-icon" onclick="window.openSettingsModal()">settings</span>
+                </div>
+
+                <div class="profile-tabs">
+                    <div class="tab-btn active" onclick="window.switchProfileTab('my-playlists')">Playlists</div>
+                    <div class="tab-btn" onclick="window.switchProfileTab('my-friends')">Friends</div>
+                    <div class="tab-btn" onclick="window.switchProfileTab('my-dedications')">Dedications</div>
+                </div>
+
+                <div id="my-playlists" class="tab-content active"></div>
+                
+                <div id="my-friends" class="tab-content">
+                    <button class="btn-primary" style="margin-bottom:15px; padding:8px;" onclick="window.openFriendSearch()">Find Friends</button>
+                    <div id="friends-list"></div>
+                </div>
+
+                <div id="my-dedications" class="tab-content">
+                    <div id="dedications-list"></div>
+                </div>
+            </div>
+
+            <!-- PLAYLIST DETAIL VIEW (Shared) -->
+            <div id="playlist-view-page" class="page">
+                <div style="display:flex; align-items:center; margin-bottom:20px;">
+                    <span class="material-icons" style="font-size:28px; cursor:pointer; margin-right:15px;" onclick="window.history.back()">arrow_back</span>
+                    <h2 id="playlist-view-title" style="margin:0;">Playlist</h2>
+                </div>
+                <div id="playlist-view-list"></div>
+            </div>
+
+        </div>
+
+        <!-- MINI PLAYER -->
+        <div id="mini-player" onclick="window.openFullPlayer()">
+            <img id="mini-img" src="">
+            <div id="mini-player-text">
+                <div id="mini-title">Song</div>
+                <div id="mini-artist">Artist</div>
+            </div>
+            <div class="mini-controls">
+                <span class="material-icons" id="mini-play-btn" onclick="event.stopPropagation(); window.togglePlay()">play_arrow</span>
+            </div>
+        </div>
+        
+        <!-- BOTTOM NAV (UPDATED) -->
+        <nav id="bottom-nav">
+            <div class="nav-item active" onclick="window.navTo('home-page')"><span class="material-icons">home</span><span>Home</span></div>
+            <div class="nav-item" onclick="window.navTo('search-page')"><span class="material-icons">search</span><span>Search</span></div>
+            <div class="nav-item" onclick="window.navTo('library-page')"><span class="material-icons">library_music</span><span>Library</span></div>
+            <div class="nav-item" onclick="window.navTo('profile-page')"><span class="material-icons">person</span><span>Profile</span></div>
+        </nav>
+    </div>
+
+    <!-- FULL PLAYER -->
+    <div id="full-player">
+        <div style="display:flex; justify-content:space-between; color:white;">
+            <span class="material-icons" onclick="window.closeFullPlayer()">keyboard_arrow_down</span>
+            <span>Now Playing</span>
+            <span class="material-icons" onclick="window.openPlayerOptions()">more_horiz</span>
+        </div>
+        <img id="full-artwork" src="">
+        <div style="margin-top:20px;">
+            <h2 id="full-title" style="color:white; font-size:24px;">Title</h2>
+            <p id="full-artist" style="color:#aaa;">Artist</p>
+        </div>
+        <div style="width:100%; margin:20px 0;">
+            <input type="range" id="progress-bar" style="width:100%;" value="0">
+            <div style="display:flex; justify-content:space-between; color:#888; font-size:12px; margin-top:5px;">
+                <span id="current-time">0:00</span><span id="total-time">0:00</span>
+            </div>
+        </div>
+        <div style="display:flex; justify-content:space-around; align-items:center;">
+            <span class="material-icons" style="color:white; font-size:30px;" onclick="window.toggleShuffle()" id="shuffle-btn">shuffle</span>
+            <span class="material-icons" style="color:white; font-size:40px;" onclick="window.playPrev()">skip_previous</span>
+            <span class="material-icons" style="color:white; font-size:70px;" onclick="window.togglePlay()" id="full-play-btn">play_circle</span>
+            <span class="material-icons" style="color:white; font-size:40px;" onclick="window.playNext()">skip_next</span>
+            <span class="material-icons" style="color:white; font-size:30px;" onclick="window.toggleRepeat()" id="repeat-btn">repeat</span>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    
+    <!-- Player Options -->
+    <div id="player-options-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Options</h3><span class="material-icons" onclick="window.closeModals()">close</span></div>
+            <div class="list-item" onclick="window.downloadCurrentSong()"><span class="material-icons" style="margin-right:10px;">download</span> Download (In-App)</div>
+            <div class="list-item" onclick="window.dedicateCurrentSong()"><span class="material-icons" style="margin-right:10px;">campaign</span> Dedicate to Friend</div>
+            <div class="list-item" onclick="window.addToPlaylistModal()"><span class="material-icons" style="margin-right:10px;">playlist_add</span> Add to Playlist</div>
+            <div class="list-item" onclick="window.toggleLikeCurrent()"><span class="material-icons" style="margin-right:10px;">favorite</span> Like/Unlike</div>
+        </div>
+    </div>
+
+    <!-- Friend Search -->
+    <div id="friend-search-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Find Friends</h3><span class="material-icons" onclick="window.closeModals()">close</span></div>
+            <input type="text" id="friend-search-input" placeholder="Enter name..." style="width:100%; padding:10px; margin-bottom:15px; border-radius:8px; border:none; background:#333; color:white;">
+            <div id="friend-search-results"></div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Settings</h3><span class="material-icons" onclick="window.closeModals()">close</span></div>
+            <div class="list-item" onclick="window.openPremiumModal()">
+                <span class="material-icons" style="margin-right:10px; color:#FFD700;">star</span> Premium Plan
+            </div>
+            <div class="list-item">
+                <span class="material-icons" style="margin-right:10px;">dark_mode</span> Dark Mode
+                <input type="checkbox" id="theme-toggle" checked style="margin-left:auto;">
+            </div>
+            <div class="list-item" style="color:#ff3d00;" onclick="window.logout()">
+                <span class="material-icons" style="margin-right:10px;">logout</span> Logout
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, getDocs, arrayUnion, arrayRemove, increment } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-firestore.js";
+
+        // FIREBASE CONFIG
+        // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyCHjaO7DOBSXFlp1tT4U5tJ__V8la1ervU",
+  authDomain: "musico-6b04c.firebaseapp.com",
+  databaseURL: "https://musico-6b04c-default-rtdb.firebaseio.com",
+  projectId: "musico-6b04c",
+  storageBucket: "musico-6b04c.firebasestorage.app",
+  messagingSenderId: "890007852096",
+  appId: "1:890007852096:web:e4157b6527baefee993ba5",
+  measurementId: "G-DXHFND427V"
+};
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // STATE
+        let currentUser = null;
+        let userData = null;
+        let allSongs = [];
+        let queue = [];
+        let currentSongIndex = -1;
+        let isPlaying = false;
+        let dbLocal = null; // IndexedDB
+
+        // DOM ELEMENTS
+        const audio = document.getElementById('audio-player');
+        
+        // --- INIT ---
+        window.addEventListener('load', () => {
+            setTimeout(() => document.getElementById('splash-screen').style.display = 'none', 1500);
+            initIndexedDB();
+            
+            // Back Button Handling (History API)
+            window.history.pushState({page: 'home'}, '', '');
+            window.onpopstate = (e) => {
+                if(document.querySelector('.modal-overlay[style*="flex"]')) {
+                    window.closeModals();
+                    window.history.pushState({page: 'modal-closed'}, '', ''); 
+                } else if(document.getElementById('full-player').classList.contains('visible')) {
+                    window.closeFullPlayer();
+                    window.history.pushState({page: 'player-closed'}, '', '');
+                } else if (!document.getElementById('home-page').classList.contains('active')) {
+                    window.navTo('home-page');
+                } else {
+                    // Default back behavior (exit) usually handled by browser if stack empty
+                }
+            };
+        });
+
+        // --- AUTH LOGIC ---
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                await loadUserData(user.uid);
+                await loadSongs();
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('main-app').style.display = 'flex';
+                setTimeout(() => document.getElementById('main-app').style.opacity = 1, 10);
+                updateUI();
+            } else {
+                document.getElementById('main-app').style.display = 'none';
+                document.getElementById('auth-screen').style.display = 'flex';
+                setTimeout(() => document.getElementById('auth-screen').style.opacity = 1, 10);
+            }
+        });
+
+        async function loadUserData(uid) {
+            const snap = await getDoc(doc(db, 'users', uid));
+            if (snap.exists()) {
+                userData = snap.data();
+            } else {
+                // Should have been created in signup, but fallback
+                userData = { name: 'User', coins: 0, playlists: [], friends: [], dedications: [] };
+            }
+        }
+
+        // SIGNUP WITH IMAGE
+        document.getElementById('signup-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('signup-name').value;
+            const email = document.getElementById('signup-email').value;
+            const pass = document.getElementById('signup-pass').value;
+            const file = document.getElementById('signup-pic').files[0];
+
+            if (file && file.size > 1024 * 1024) { alert("Image size must be less than 1MB"); return; }
+
+            try {
+                const cred = await createUserWithEmailAndPassword(auth, email, pass);
+                let base64Img = "";
+                
+                if (file) {
+                    const reader = new FileReader();
+                    reader.readAsDataURL(file);
+                    await new Promise(resolve => reader.onload = resolve);
+                    base64Img = reader.result;
+                }
+
+                await setDoc(doc(db, 'users', cred.user.uid), {
+                    name: name,
+                    email: email,
+                    img: base64Img,
+                    coins: 10,
+                    isPremium: false,
+                    playlists: [],
+                    likedSongs: [],
+                    friends: [],
+                    dedications: []
+                });
+                
+                await updateProfile(cred.user, { displayName: name });
+                showToast("Account Created!");
+            } catch (err) {
+                document.getElementById('auth-error').textContent = err.message;
+            }
+        });
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await signInWithEmailAndPassword(auth, e.target.email.value, e.target.password.value);
+            } catch (err) {
+                document.getElementById('auth-error').textContent = "Invalid Login";
+            }
+        });
+
+        window.logout = () => signOut(auth);
+
+        document.getElementById('auth-toggle-btn').addEventListener('click', () => {
+            const login = document.getElementById('login-view');
+            const signup = document.getElementById('signup-view');
+            if (login.classList.contains('hidden')) {
+                login.classList.remove('hidden'); signup.classList.add('hidden');
+                document.getElementById('auth-toggle-text').textContent = "Don't have an account? ";
+                document.getElementById('auth-toggle-btn').textContent = "Sign Up";
+            } else {
+                login.classList.add('hidden'); signup.classList.remove('hidden');
+                document.getElementById('auth-toggle-text').textContent = "Already have an account? ";
+                document.getElementById('auth-toggle-btn').textContent = "Log In";
+            }
+        });
+
+        // --- DATA LOADING ---
+        async function loadSongs() {
+            const snap = await getDocs(collection(db, 'songs'));
+            allSongs = [];
+            snap.forEach(d => allSongs.push({ id: d.id, ...d.data() }));
+            
+            // Render Home
+            renderCarousel('trending-carousel', allSongs.slice(0, 10));
+            if(allSongs.length === 0) document.getElementById('trending-empty').classList.remove('hidden');
+            
+            // Slider
+            const slider = document.getElementById('home-slider-track');
+            slider.innerHTML = allSongs.slice(0, 5).map(s => `
+                <div class="slide" onclick="window.playSongById('${s.id}')">
+                    <img src="${s.img}" onerror="this.src='https://placehold.co/400'">
+                    <div class="slide-caption"><h3>${s.title}</h3></div>
+                </div>
+            `).join('');
+        }
+
+        function renderCarousel(id, songs) {
+            const div = document.getElementById(id);
+            div.innerHTML = songs.map(s => `
+                <div class="album-card" onclick="window.playSongById('${s.id}')">
+                    <img src="${s.img}" onerror="this.src='https://placehold.co/150'">
+                    <p class="album-card-title">${s.title}</p>
+                    <p class="album-card-artist">${s.artist}</p>
+                </div>
+            `).join('');
+        }
+
+        function updateUI() {
+            // Header
+            document.getElementById('coin-balance-display').textContent = userData.coins || 0;
+            if(userData.isPremium) document.querySelector('.app-logo-container').classList.add('premium');
+            
+            // Profile
+            document.getElementById('profile-page-name').textContent = userData.name;
+            document.getElementById('profile-page-email').textContent = userData.email;
+            if(userData.img) document.getElementById('profile-page-img').src = userData.img;
+
+            // My Playlists
+            const plContainer = document.getElementById('my-playlists');
+            plContainer.innerHTML = (userData.playlists || []).map((pl, idx) => `
+                <div class="list-item" onclick="window.openPlaylistView('user', ${idx})">
+                    <div style="width:50px; height:50px; background:#333; display:flex; align-items:center; justify-content:center; border-radius:8px; margin-right:15px;">
+                        <span class="material-icons">queue_music</span>
+                    </div>
+                    <div>
+                        <h4>${pl.name}</h4>
+                        <p style="font-size:12px; color:#888;">${pl.isPublic ? 'Public' : 'Private'} • ${pl.songs.length} songs</p>
+                    </div>
+                </div>
+            `).join('');
+
+            // Friends
+            document.getElementById('friends-list').innerHTML = (userData.friends || []).map(f => `
+                <div class="user-row">
+                    <div style="font-weight:bold;">${f.name}</div>
+                    <button onclick="window.removeFriend('${f.uid}')" style="background:#444;">Remove</button>
+                </div>
+            `).join('');
+
+            // Dedications (Mockup mostly, would need complex querying)
+            document.getElementById('dedications-list').innerHTML = (userData.dedications || []).map(d => `
+                <div class="list-item" onclick="window.playSongById('${d.songId}')">
+                    <span class="material-icons" style="color:var(--accent-primary); margin-right:10px;">favorite</span>
+                    <div>
+                        <h4>${d.songName}</h4>
+                        <p style="font-size:12px;">From: ${d.fromName}</p>
+                    </div>
+                </div>
+            `).join('');
+            if(!userData.dedications || userData.dedications.length === 0) {
+                 document.getElementById('dedications-list').innerHTML = '<p style="color:#666; text-align:center; margin-top:20px;">No dedications yet.</p>';
+            }
+        }
+
+        // --- NAVIGATION ---
+        window.navTo = (pageId) => {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            
+            // Highlight nav
+            const navMap = {'home-page':0, 'search-page':1, 'library-page':2, 'profile-page':3};
+            if(navMap[pageId] !== undefined) document.querySelectorAll('.nav-item')[navMap[pageId]].classList.add('active');
+            
+            window.history.pushState({page: pageId}, '', '');
+        };
+
+        window.switchProfileTab = (tabId) => {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        };
+
+        // --- PLAYER LOGIC ---
+        window.playSongById = (id) => {
+            const song = allSongs.find(s => s.id === id);
+            if(song) playQueue([song], 0);
+        };
+
+        function playQueue(newQueue, index) {
+            queue = newQueue;
+            currentSongIndex = index;
+            loadSong(queue[index]);
+            document.getElementById('mini-player').classList.add('visible');
+        }
+
+        async function loadSong(song) {
+            if(!song) return;
+            
+            // Check downloads first
+            const cached = await getDownloadedSong(song.id);
+            if (cached) {
+                audio.src = URL.createObjectURL(cached.blob);
+                console.log("Playing from Cache");
+            } else {
+                audio.src = song.url;
+            }
+
+            document.getElementById('mini-title').textContent = song.title;
+            document.getElementById('mini-artist').textContent = song.artist;
+            document.getElementById('mini-img').src = song.img;
+            
+            document.getElementById('full-title').textContent = song.title;
+            document.getElementById('full-artist').textContent = song.artist;
+            document.getElementById('full-artwork').src = song.img;
+            
+            audio.play().then(() => {
+                isPlaying = true;
+                updatePlayIcons();
+            }).catch(e => console.log("Auto-play blocked", e));
+        }
+
+        window.togglePlay = () => {
+            if (audio.paused) { audio.play(); isPlaying = true; } 
+            else { audio.pause(); isPlaying = false; }
+            updatePlayIcons();
+        };
+
+        function updatePlayIcons() {
+            const icon = isPlaying ? 'pause_circle' : 'play_circle';
+            const miniIcon = isPlaying ? 'pause' : 'play_arrow';
+            document.getElementById('full-play-btn').textContent = icon;
+            document.getElementById('mini-play-btn').textContent = miniIcon;
+        }
+
+        window.openFullPlayer = () => {
+            document.getElementById('full-player').classList.add('visible');
+            window.history.pushState({page: 'full-player'}, '', '');
+        };
+        window.closeFullPlayer = () => document.getElementById('full-player').classList.remove('visible');
+
+        audio.ontimeupdate = () => {
+             const p = (audio.currentTime / audio.duration) * 100;
+             document.getElementById('progress-bar').value = p || 0;
+             document.getElementById('current-time').textContent = fmtTime(audio.currentTime);
+             document.getElementById('total-time').textContent = fmtTime(audio.duration);
+        };
+        
+        document.getElementById('progress-bar').oninput = (e) => {
+            audio.currentTime = (e.target.value / 100) * audio.duration;
+        };
+        
+        audio.onended = () => window.playNext();
+
+        window.playNext = () => {
+            if (currentSongIndex < queue.length - 1) {
+                currentSongIndex++;
+                loadSong(queue[currentSongIndex]);
+            }
+        };
+        
+        window.playPrev = () => {
+            if (currentSongIndex > 0) {
+                currentSongIndex--;
+                loadSong(queue[currentSongIndex]);
+            }
+        };
+
+        function fmtTime(s) {
+            if(isNaN(s)) return "0:00";
+            const m = Math.floor(s/60);
+            const sec = Math.floor(s%60);
+            return `${m}:${sec<10?'0':''}${sec}`;
+        }
+
+        // --- DOWNLOADS (INDEXED DB) ---
+        function initIndexedDB() {
+            const req = indexedDB.open('MusicoDB', 1);
+            req.onupgradeneeded = (e) => e.target.result.createObjectStore('songs', { keyPath: 'id' });
+            req.onsuccess = (e) => dbLocal = e.target.result;
+        }
+
+        window.downloadCurrentSong = async () => {
+            const song = queue[currentSongIndex];
+            if (!song) return;
+            
+            showToast("Downloading " + song.title + "...");
+            try {
+                const res = await fetch(song.url);
+                const blob = await res.blob();
+                
+                const tx = dbLocal.transaction('songs', 'readwrite');
+                tx.objectStore('songs').put({ id: song.id, blob: blob, title: song.title, artist: song.artist, img: song.img });
+                
+                showToast("Downloaded to App!");
+                window.closeModals();
+            } catch (e) {
+                showToast("Download Failed. Check Internet.");
+            }
+        };
+
+        function getDownloadedSong(id) {
+            return new Promise((resolve) => {
+                if(!dbLocal) return resolve(null);
+                const tx = dbLocal.transaction('songs', 'readonly');
+                const req = tx.objectStore('songs').get(id);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => resolve(null);
+            });
+        }
+
+        // --- PLAYLISTS & SOCIAL ---
+        window.createPlaylistClick = async () => {
+            const name = prompt("Playlist Name:");
+            if (!name) return;
+            const isPublic = confirm("Make this playlist Public?");
+            
+            const newPl = { name, isPublic, songs: [], id: Date.now() };
+            await updateDoc(doc(db, 'users', currentUser.uid), {
+                playlists: arrayUnion(newPl)
+            });
+            await loadUserData(currentUser.uid); // reload
+            updateUI();
+            showToast("Playlist Created");
+        };
+
+        window.openFriendSearch = () => {
+            document.getElementById('friend-search-modal').style.display = 'flex';
+        };
+
+        document.getElementById('friend-search-input').addEventListener('input', async (e) => {
+            const term = e.target.value.toLowerCase();
+            if (term.length < 3) return;
+            
+            const q = await getDocs(collection(db, 'users'));
+            const res = [];
+            q.forEach(d => {
+                const u = d.data();
+                // Simple client side filter for demo (Firestore needs specific indexes for text search)
+                if (u.name.toLowerCase().includes(term) && d.id !== currentUser.uid) {
+                    res.push({uid: d.id, ...u});
+                }
+            });
+            
+            document.getElementById('friend-search-results').innerHTML = res.map(u => `
+                <div class="user-row">
+                    <img src="${u.img || 'https://placehold.co/50'}">
+                    <div>${u.name}</div>
+                    <button onclick="window.addFriend('${u.uid}', '${u.name}')">Add</button>
+                </div>
+            `).join('');
+        });
+
+        window.addFriend = async (uid, name) => {
+            await updateDoc(doc(db, 'users', currentUser.uid), {
+                friends: arrayUnion({uid, name})
+            });
+            showToast("Friend Added!");
+            await loadUserData(currentUser.uid);
+            updateUI();
+            window.closeModals();
+        };
+
+        window.dedicateCurrentSong = async () => {
+            const song = queue[currentSongIndex];
+            const name = prompt("Enter exact Friend's Name to dedicate:");
+            // In real app, open a friend selector
+            const friend = userData.friends.find(f => f.name === name);
+            if (!friend) { showToast("Friend not found in your list"); return; }
+            
+            // Add to friend's dedications
+            // NOTE: In production, use a subcollection or separate collection. 
+            // Accessing other user docs directly requires relaxed rules.
+            // For now, assuming rules allow write to others.
+            try {
+                await updateDoc(doc(db, 'users', friend.uid), {
+                    dedications: arrayUnion({
+                        songId: song.id,
+                        songName: song.title,
+                        fromName: userData.name,
+                        date: Date.now()
+                    })
+                });
+                showToast("Dedication Sent!");
+                window.closeModals();
+            } catch(e) { showToast("Could not send (Permission Error)"); }
+        };
+
+        // --- SEARCH ---
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase();
+            const filtered = allSongs.filter(s => s.title.toLowerCase().includes(val) || s.artist.toLowerCase().includes(val));
+            document.getElementById('search-results').innerHTML = filtered.map(s => `
+                <div class="list-item" onclick="window.playSongById('${s.id}')">
+                    <img src="${s.img}" style="width:50px; height:50px; margin-right:15px; border-radius:6px;">
+                    <div>
+                         <h4>${s.title}</h4>
+                         <p style="font-size:12px; color:#aaa;">${s.artist}</p>
+                    </div>
+                </div>
+            `).join('');
+        });
+
+        // --- UTILS ---
+        window.openSettingsModal = () => document.getElementById('settings-modal').style.display = 'flex';
+        window.openPlayerOptions = () => document.getElementById('player-options-modal').style.display = 'flex';
+        window.closeModals = () => document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+        
+        window.showToast = (msg) => {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        };
+
+        document.getElementById('theme-toggle').addEventListener('change', (e) => {
+            document.body.dataset.theme = e.target.checked ? 'dark' : 'light';
+        });
+
+    </script>
+</body>
+</html>

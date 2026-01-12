@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Musico Admin Console</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    
+    <style>
+        :root { --primary: #7209b7; --bg: #101010; --card: #1e1e1e; --text: #eee; }
+        body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; display: flex; height: 100vh; margin: 0; overflow: hidden; }
+        
+        /* Sidebar */
+        aside { width: 250px; background: #000; border-right: 1px solid #333; display: flex; flex-direction: column; }
+        .brand { padding: 20px; font-size: 20px; font-weight: bold; color: var(--primary); display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #333; }
+        .nav-item { padding: 15px 20px; cursor: pointer; color: #888; display: flex; gap: 10px; transition: 0.2s; }
+        .nav-item:hover, .nav-item.active { background: #222; color: white; border-left: 3px solid var(--primary); }
+        
+        /* Main */
+        main { flex: 1; padding: 30px; overflow-y: auto; }
+        h1 { margin-bottom: 20px; }
+        .card { background: var(--card); border-radius: 10px; padding: 20px; border: 1px solid #333; margin-bottom: 20px; }
+        
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #333; }
+        th { color: #888; font-size: 12px; text-transform: uppercase; }
+        
+        /* Forms */
+        input, select { background: #2a2a2a; border: 1px solid #444; color: white; padding: 10px; border-radius: 5px; width: 100%; margin-bottom: 10px; }
+        .btn { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; color: white; background: var(--primary); }
+        .btn-danger { background: #d32f2f; }
+        
+        /* Modal */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; z-index: 100; }
+        .modal-box { background: var(--card); width: 400px; padding: 25px; border-radius: 10px; border: 1px solid #444; }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- AUTH OVERLAY -->
+    <div id="login-overlay" style="position:fixed; top:0; left:0; width:100%; height:100%; background:black; z-index:999; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+        <h2 style="color:var(--primary);">Admin Access</h2>
+        <input type="email" id="admin-email" placeholder="Email" style="width:300px;">
+        <input type="password" id="admin-pass" placeholder="Password" style="width:300px;">
+        <button class="btn" onclick="adminLogin()">Unlock</button>
+    </div>
+
+    <aside>
+        <div class="brand"><span class="material-icons-round">admin_panel_settings</span> Musico Admin</div>
+        <div class="nav-item active" onclick="switchTab('dashboard')"><span class="material-icons-round">dashboard</span> Dashboard</div>
+        <div class="nav-item" onclick="switchTab('songs')"><span class="material-icons-round">library_music</span> Songs</div>
+        <div class="nav-item" onclick="switchTab('playlists')"><span class="material-icons-round">queue_music</span> Playlists (System)</div>
+        <div class="nav-item" onclick="switchTab('users')"><span class="material-icons-round">people</span> Users</div>
+    </aside>
+
+    <main>
+        <div id="dashboard" class="section">
+            <h1>Dashboard</h1>
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+                <div class="card"><h3>Total Songs</h3><h1 id="stat-songs">0</h1></div>
+                <div class="card"><h3>Total Users</h3><h1 id="stat-users">0</h1></div>
+                <div class="card"><h3>Playlists</h3><h1 id="stat-playlists">0</h1></div>
+            </div>
+            <div class="card" style="margin-top:20px;">
+                <button class="btn" onclick="init()">Refresh Data</button>
+            </div>
+        </div>
+
+        <div id="songs" class="section hidden">
+            <div style="display:flex; justify-content:space-between;">
+                <h1>Manage Songs</h1>
+                <button class="btn" onclick="openSongModal()">+ Add Song</button>
+            </div>
+            <div class="card">
+                <table>
+                    <thead><tr><th>Image</th><th>Title</th><th>Artist</th><th>Actions</th></tr></thead>
+                    <tbody id="song-list"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="playlists" class="section hidden">
+            <div style="display:flex; justify-content:space-between;">
+                <h1>Admin Playlists</h1>
+                <button class="btn" onclick="createPlaylist()">+ New Playlist</button>
+            </div>
+            <div id="playlist-container" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; margin-top:20px;"></div>
+        </div>
+
+        <div id="users" class="section hidden">
+            <h1>User Management</h1>
+            <div class="card">
+                <table>
+                    <thead><tr><th>Name</th><th>Email</th><th>Coins</th><th>Premium</th><th>Action</th></tr></thead>
+                    <tbody id="user-list"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- EDIT SONG MODAL -->
+    <div id="song-modal" class="modal">
+        <div class="modal-box">
+            <h3>Song Details</h3>
+            <input type="hidden" id="s-id">
+            <input type="text" id="s-title" placeholder="Title">
+            <input type="text" id="s-artist" placeholder="Artist">
+            <input type="text" id="s-img" placeholder="Image URL">
+            <input type="text" id="s-url" placeholder="Audio URL">
+            <input type="text" id="s-album" placeholder="Album">
+            <button class="btn" onclick="saveSong()">Save</button>
+            <button class="btn btn-danger" onclick="closeModal('song-modal')">Cancel</button>
+        </div>
+    </div>
+
+    <!-- PLAYLIST MANAGE MODAL -->
+    <div id="pl-modal" class="modal">
+        <div class="modal-box" style="width: 500px;">
+            <h3 id="pl-title">Manage Playlist</h3>
+            <input type="hidden" id="pl-id">
+            <div style="display:flex; gap:10px;">
+                <input type="text" id="pl-add-song" placeholder="Paste Song ID">
+                <button class="btn" onclick="addSongToPl()">Add</button>
+            </div>
+            <div id="pl-songs" style="max-height: 200px; overflow-y: auto; margin: 10px 0; background: #111; padding: 10px;"></div>
+            <button class="btn btn-danger" onclick="deletePlaylist()">Delete Entire Playlist</button>
+            <button class="btn" onclick="closeModal('pl-modal')" style="background:#555; margin-left:10px;">Close</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-auth.js";
+        import { getFirestore, collection, getDocs, doc, setDoc, updateDoc, deleteDoc, getDoc } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-firestore.js";
+
+        // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyCHjaO7DOBSXFlp1tT4U5tJ__V8la1ervU",
+  authDomain: "musico-6b04c.firebaseapp.com",
+  databaseURL: "https://musico-6b04c-default-rtdb.firebaseio.com",
+  projectId: "musico-6b04c",
+  storageBucket: "musico-6b04c.firebasestorage.app",
+  messagingSenderId: "890007852096",
+  appId: "1:890007852096:web:e4157b6527baefee993ba5",
+  measurementId: "G-DXHFND427V"
+};
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let songs = [];
+        let playlists = [];
+        let users = [];
+
+        window.adminLogin = async () => {
+            const email = document.getElementById('admin-email').value;
+            const pass = document.getElementById('admin-pass').value;
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+                document.getElementById('login-overlay').style.display = 'none';
+                init();
+            } catch(e) { alert("Invalid: " + e.code); }
+        };
+
+        window.init = async () => {
+            // Songs
+            const sSnap = await getDocs(collection(db, 'songs'));
+            songs = []; sSnap.forEach(d => songs.push({id:d.id, ...d.data()}));
+            document.getElementById('stat-songs').textContent = songs.length;
+            renderSongs();
+
+            // Playlists
+            const pSnap = await getDocs(collection(db, 'admin_playlists'));
+            playlists = []; pSnap.forEach(d => playlists.push({id:d.id, ...d.data()}));
+            document.getElementById('stat-playlists').textContent = playlists.length;
+            renderPlaylists();
+
+            // Users
+            const uSnap = await getDocs(collection(db, 'users'));
+            users = []; uSnap.forEach(d => users.push({id:d.id, ...d.data()}));
+            document.getElementById('stat-users').textContent = users.length;
+            renderUsers();
+        };
+
+        // --- SONGS ---
+        function renderSongs() {
+            document.getElementById('song-list').innerHTML = songs.map(s => `
+                <tr>
+                    <td><img src="${s.img}" style="width:30px; height:30px; object-fit:cover;"></td>
+                    <td>${s.title}</td>
+                    <td>${s.artist}</td>
+                    <td>
+                        <button class="btn" style="padding:5px 10px; font-size:10px;" onclick="editSong('${s.id}')">Edit</button>
+                        <button class="btn" style="padding:5px 10px; font-size:10px; background:#444;" onclick="copyId('${s.id}')">Copy ID</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        window.openSongModal = () => {
+            document.getElementById('s-id').value = '';
+            document.getElementById('s-title').value = '';
+            document.getElementById('song-modal').style.display = 'flex';
+        };
+
+        window.editSong = (id) => {
+            const s = songs.find(x => x.id === id);
+            document.getElementById('s-id').value = id;
+            document.getElementById('s-title').value = s.title;
+            document.getElementById('s-artist').value = s.artist;
+            document.getElementById('s-img').value = s.img;
+            document.getElementById('s-url').value = s.url;
+            document.getElementById('s-album').value = s.album || '';
+            document.getElementById('song-modal').style.display = 'flex';
+        };
+
+        window.saveSong = async () => {
+            const id = document.getElementById('s-id').value || 's'+Date.now();
+            const data = {
+                title: document.getElementById('s-title').value,
+                artist: document.getElementById('s-artist').value,
+                img: document.getElementById('s-img').value,
+                url: document.getElementById('s-url').value,
+                album: document.getElementById('s-album').value
+            };
+            await setDoc(doc(db, 'songs', id), data, {merge:true});
+            document.getElementById('song-modal').style.display = 'none';
+            init();
+        };
+
+        // --- PLAYLISTS ---
+        function renderPlaylists() {
+            document.getElementById('playlist-container').innerHTML = playlists.map(p => `
+                <div class="card" style="margin:0; cursor:pointer; background:#222;" onclick="managePlaylist('${p.id}')">
+                    <h4>${p.name}</h4>
+                    <p style="color:#888; font-size:12px;">${(p.songs || []).length} songs</p>
+                </div>
+            `).join('');
+        }
+
+        window.createPlaylist = async () => {
+            const name = prompt("Name:");
+            if(!name) return;
+            const id = 'pl_'+Date.now();
+            await setDoc(doc(db, 'admin_playlists', id), { name, songs: [] });
+            init();
+        };
+
+        window.managePlaylist = (id) => {
+            const p = playlists.find(x => x.id === id);
+            document.getElementById('pl-id').value = id;
+            document.getElementById('pl-title').textContent = p.name;
+            renderPlSongs(p);
+            document.getElementById('pl-modal').style.display = 'flex';
+        };
+
+        function renderPlSongs(playlist) {
+            const list = playlist.songs || [];
+            document.getElementById('pl-songs').innerHTML = list.map(sid => {
+                const s = songs.find(x => x.id === sid);
+                return `<div style="display:flex; justify-content:space-between; padding:5px; border-bottom:1px solid #333;">
+                    <span>${s ? s.title : sid}</span>
+                    <span style="color:red; cursor:pointer;" onclick="removeSongFromPl('${playlist.id}', '${sid}')">x</span>
+                </div>`;
+            }).join('');
+        }
+
+        window.addSongToPl = async () => {
+            const pid = document.getElementById('pl-id').value;
+            const sid = document.getElementById('pl-add-song').value;
+            const p = playlists.find(x => x.id === pid);
+            const newSongs = [...(p.songs||[]), sid];
+            await updateDoc(doc(db, 'admin_playlists', pid), { songs: newSongs });
+            document.getElementById('pl-add-song').value = '';
+            // quick refresh
+            p.songs = newSongs;
+            renderPlSongs(p);
+            init(); // full refresh bg
+        };
+
+        window.removeSongFromPl = async (pid, sid) => {
+            const p = playlists.find(x => x.id === pid);
+            const newSongs = p.songs.filter(x => x !== sid);
+            await updateDoc(doc(db, 'admin_playlists', pid), { songs: newSongs });
+            p.songs = newSongs;
+            renderPlSongs(p);
+            init();
+        };
+        
+        window.deletePlaylist = async () => {
+            if(!confirm("Delete?")) return;
+            const pid = document.getElementById('pl-id').value;
+            await deleteDoc(doc(db, 'admin_playlists', pid));
+            document.getElementById('pl-modal').style.display = 'none';
+            init();
+        };
+
+        // --- USERS ---
+        function renderUsers() {
+             document.getElementById('user-list').innerHTML = users.map(u => `
+                <tr>
+                    <td>${u.name}</td>
+                    <td>${u.email}</td>
+                    <td>${u.coins}</td>
+                    <td>${u.isPremium ? 'YES' : 'NO'}</td>
+                    <td><button class="btn btn-danger" style="font-size:10px; padding:4px;" onclick="deleteUser('${u.id}')">Del</button></td>
+                </tr>
+            `).join('');
+        }
+        
+        window.deleteUser = async (uid) => {
+            if(confirm("Delete user data?")) {
+                await deleteDoc(doc(db, 'users', uid));
+                init();
+            }
+        };
+
+        // UTILS
+        window.switchTab = (id) => {
+            document.querySelectorAll('.section').forEach(d => d.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+        };
+        window.closeModal = (id) => document.getElementById(id).style.display = 'none';
+        window.copyId = (txt) => { navigator.clipboard.writeText(txt); alert("Copied ID: "+txt); };
+
+    </script>
+</body>
+</html>
